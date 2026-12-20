@@ -22,6 +22,11 @@
             </label>
 
             <button class="w-full rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white hover:bg-sky-700">Masuk</button>
+
+            <p class="text-center text-sm text-slate-600">
+                Belum punya akun?
+                <a href="{{ route('register') }}" class="font-medium text-sky-600 hover:underline">Daftar</a>
+            </p>
         </form>
     </div>
 </body>

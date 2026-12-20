@@ -44,18 +44,37 @@ class AppServiceProvider extends ServiceProvider
             return;
         }
 
-        if (config('database.default') === 'sqlite') {
-            $dbPath = config('database.connections.sqlite.database');
-            if ($dbPath && $dbPath !== ':memory:' && ! file_exists($dbPath)) {
-                @touch($dbPath);
+        $lock = @fopen('/tmp/db_bootstrap.lock', 'c');
+        if ($lock) {
+            @flock($lock, LOCK_EX);
+        }
+
+        try {
+            if (file_exists($marker)) {
+                return;
+            }
+
+            if (config('database.default') === 'sqlite') {
+                $dbPath = config('database.connections.sqlite.database');
+                if ($dbPath && $dbPath !== ':memory:' && ! file_exists($dbPath)) {
+                    @touch($dbPath);
+                }
+            }
+
+            if (! Schema::hasTable('transactions')) {
+                Artisan::call('migrate', ['--force' => true]);
+            }
+
+            if (User::count() === 0) {
+                Artisan::call('db:seed', ['--force' => true]);
+            }
+
+            @file_put_contents($marker, '1');
+        } finally {
+            if ($lock) {
+                @flock($lock, LOCK_UN);
+                @fclose($lock);
             }
         }
-
-        if (! Schema::hasTable('transactions')) {
-            Artisan::call('migrate', ['--force' => true]);
-            Artisan::call('db:seed', ['--force' => true]);
-        }
-
-        @file_put_contents($marker, '1');
     }
 }

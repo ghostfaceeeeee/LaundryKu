@@ -1,5 +1,8 @@
 <?php
 
+$_ENV['VERCEL'] = $_SERVER['VERCEL'] = '1';
+putenv('VERCEL=1');
+
 // Ensure writable storage directories exist on Vercel's serverless filesystem (/tmp)
 foreach ([
     '/tmp/storage/app/private',

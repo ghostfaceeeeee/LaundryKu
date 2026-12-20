@@ -17,7 +17,18 @@ return [
     |
     */
 
-    'default' => env('DB_CONNECTION', (env('DATABASE_URL') || env('DB_URL')) ? 'pgsql' : 'sqlite'),
+    'default' => (function () {
+        if (env('DATABASE_URL') || env('DB_URL')) {
+            return env('DB_CONNECTION', 'pgsql');
+        }
+
+        $connection = env('DB_CONNECTION', 'sqlite');
+        if (env('VERCEL') && $connection === 'mysql' && in_array(env('DB_HOST', '127.0.0.1'), ['', '127.0.0.1', 'localhost'], true)) {
+            return 'sqlite';
+        }
+
+        return $connection;
+    })(),
 
     /*
     |--------------------------------------------------------------------------

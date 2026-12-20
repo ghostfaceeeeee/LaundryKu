@@ -46,7 +46,9 @@ return [
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
-            'database' => env('DB_DATABASE', env('VERCEL') ? '/tmp/database.sqlite' : database_path('database.sqlite')),
+            'database' => env('VERCEL') && ! str_starts_with((string) env('DB_DATABASE', ''), '/tmp/')
+                ? '/tmp/database.sqlite'
+                : env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
             'busy_timeout' => null,

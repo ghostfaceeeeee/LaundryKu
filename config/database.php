@@ -18,7 +18,12 @@ return [
     */
 
     'default' => (function () {
-        if (env('DATABASE_URL') || env('DB_URL')) {
+        $url = (string) (env('DATABASE_URL') ?: env('DB_URL'));
+        if ($url !== '') {
+            if (str_starts_with($url, 'postgres')) {
+                return 'pgsql';
+            }
+
             return env('DB_CONNECTION', 'pgsql');
         }
 
@@ -97,20 +102,43 @@ return [
             ]) : [],
         ],
 
-        'pgsql' => [
-            'driver' => 'pgsql',
-            'url' => env('DB_URL', env('DATABASE_URL')),
-            'host' => env('DB_HOST', '127.0.0.1'),
-            'port' => env('DB_PORT', '5432'),
-            'database' => env('DB_DATABASE', 'laravel'),
-            'username' => env('DB_USERNAME', 'root'),
-            'password' => env('DB_PASSWORD', ''),
-            'charset' => env('DB_CHARSET', 'utf8'),
-            'prefix' => '',
-            'prefix_indexes' => true,
-            'search_path' => 'public',
-            'sslmode' => env('DB_SSLMODE', 'prefer'),
-        ],
+        'pgsql' => (function () {
+            $url = env('DB_URL', env('DATABASE_URL'));
+            $config = [
+                'driver' => 'pgsql',
+                'url' => $url,
+                'host' => env('DB_HOST', '127.0.0.1'),
+                'port' => env('DB_PORT', '5432'),
+                'database' => env('DB_DATABASE', 'laravel'),
+                'username' => env('DB_USERNAME', 'root'),
+                'password' => env('DB_PASSWORD', ''),
+                'charset' => env('DB_CHARSET', 'utf8'),
+                'prefix' => '',
+                'prefix_indexes' => true,
+                'search_path' => 'public',
+                'sslmode' => env('DB_SSLMODE', 'prefer'),
+            ];
+
+            if ($url && ($parts = parse_url($url)) && isset($parts['host']) && str_contains($parts['host'], '.neon.tech')) {
+                parse_str($parts['query'] ?? '', $query);
+                $endpoint = preg_replace('/-pooler$/', '', explode('.', $parts['host'])[0]);
+                $sslmode = $query['sslmode'] ?? 'require';
+
+                $config['url'] = null;
+                $config['host'] = $parts['host'];
+                $config['port'] = (string) ($parts['port'] ?? '5432');
+                $config['database'] = ltrim($parts['path'] ?? '/neondb', '/');
+                $config['username'] = isset($parts['user']) ? rawurldecode($parts['user']) : $config['username'];
+                $config['password'] = isset($parts['pass']) ? rawurldecode($parts['pass']) : $config['password'];
+                $config['sslmode'] = "{$sslmode};options=endpoint={$endpoint}";
+
+                if (str_contains($parts['host'], '-pooler')) {
+                    $config['options'] = [PDO::ATTR_EMULATE_PREPARES => true];
+                }
+            }
+
+            return $config;
+        })(),
 
         'sqlsrv' => [
             'driver' => 'sqlsrv',
